@@ -1,0 +1,42 @@
+
+#!/usr/bin/env python3
+from scapy.all import *
+import time
+ 
+TARGET_IP = '192.168.100.255'   # broadcast — reaches entire subnet
+INTERFACE = 'ens37'              # your Host-Only interface name
+ 
+print('[*] Starting BitTorrent Traffic Generator...')
+print('[*] Press Ctrl+C to stop')
+ 
+def send_bittorrent_tcp():
+   payload = b'\x13BitTorrent protocol' + b'\x00' * 8
+   pkt = IP(dst=TARGET_IP)/TCP(dport=6881, sport=RandShort(), flags='S')/Raw(load=payload)
+   send(pkt, iface=INTERFACE, verbose=False)
+   print('[+] Sent BitTorrent TCP packet')
+ 
+def send_bittorrent_udp():
+   payload = b'd1:q4:pinge'
+   pkt = IP(dst=TARGET_IP)/UDP(dport=6881)/Raw(load=payload)
+   send(pkt, iface=INTERFACE, verbose=False)
+   print('[+] Sent BitTorrent UDP packet')
+ 
+def send_tracker_request():
+   payload = b'GET /announce?info_hash=abc123&peer_id=xyz HTTP/1.1\r\nHost: tracker\r\n\r\n'
+   pkt = IP(dst=TARGET_IP)/TCP(dport=80)/Raw(load=payload)
+   send(pkt, iface=INTERFACE, verbose=False)
+   print('[+] Sent tracker request packet')
+ 
+try:
+   while True:
+       send_bittorrent_tcp()
+       time.sleep(1)
+       send_bittorrent_udp()
+       time.sleep(1)
+       send_tracker_request()
+       time.sleep(2)
+       print('--- Cycle complete ---')
+       time.sleep(5)
+except KeyboardInterrupt:
+   print('\n[*] Traffic generator stopped.')
+ 
